@@ -14,37 +14,25 @@
 
     <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto p-4 space-y-1">
-      <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 mt-2">Principal</p>
-      <NuxtLink
-        v-for="item in mainNav"
-        :key="item.to"
-        :to="item.to"
-        :class="[
-          'flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-colors',
-          isActive(item.to)
-            ? 'bg-blue-50 text-primary dark:bg-primary/20 dark:text-blue-300'
-            : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700/50',
-        ]"
-      >
-        <component :is="item.icon" class="w-5 h-5 shrink-0" />
-        {{ item.label }}
-      </NuxtLink>
-
-      <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 mt-6">Gestão</p>
-      <NuxtLink
-        v-for="item in managementNav"
-        :key="item.to"
-        :to="item.to"
-        :class="[
-          'flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-colors',
-          isActive(item.to)
-            ? 'bg-blue-50 text-primary dark:bg-primary/20 dark:text-blue-300'
-            : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700/50',
-        ]"
-      >
-        <component :is="item.icon" class="w-5 h-5 shrink-0" />
-        {{ item.label }}
-      </NuxtLink>
+      <template v-for="section in filteredSections" :key="section.title">
+        <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 mt-4 first:mt-2">
+          {{ section.title }}
+        </p>
+        <NuxtLink
+          v-for="item in section.items"
+          :key="item.to"
+          :to="item.to"
+          :class="[
+            'flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-colors',
+            isActive(item.to)
+              ? 'bg-blue-50 text-primary dark:bg-primary/20 dark:text-blue-300'
+              : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700/50',
+          ]"
+        >
+          <component :is="item.icon" class="w-5 h-5 shrink-0" />
+          {{ item.label }}
+        </NuxtLink>
+      </template>
     </nav>
 
     <!-- Footer -->
@@ -62,32 +50,76 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { useState } from '#imports'
 import {
   HomeIcon,
+  UserIcon,
   FlagIcon,
   ChartBarIcon,
-  UserGroupIcon,
+  CalendarDaysIcon,
+  TrophyIcon,
+  UsersIcon,
   Cog6ToothIcon,
   ArrowLeftStartOnRectangleIcon,
 } from '@heroicons/vue/24/outline'
+import type { Component } from 'vue'
 import { useAuth } from '~/composables/useAuth'
+
+interface NavItem {
+  label: string
+  to: string
+  icon: Component
+  roles: string[]
+}
+
+interface NavSection {
+  title: string
+  items: NavItem[]
+}
 
 const route = useRoute()
 const { logout } = useAuth()
+const userRole = useState<string>('userRole', () => 'vendedor')
 
-const mainNav = [
-  { label: 'Dashboard', to: '/', icon: HomeIcon },
-  { label: 'Metas', to: '/metas', icon: FlagIcon },
-  { label: 'Análises', to: '/analises', icon: ChartBarIcon },
+const sections: NavSection[] = [
+  {
+    title: 'Principal',
+    items: [
+      { label: 'Dashboard', to: '/gestor', icon: HomeIcon, roles: ['gestor', 'admin'] },
+      { label: 'Meu Dashboard', to: '/vendedor', icon: UserIcon, roles: ['vendedor', 'gestor', 'admin'] },
+    ]
+  },
+  {
+    title: 'Análises',
+    items: [
+      { label: 'Histórico 12M', to: '/gestor/historico', icon: CalendarDaysIcon, roles: ['gestor', 'admin'] },
+      { label: 'Ranking', to: '/gestor/ranking', icon: TrophyIcon, roles: ['gestor', 'admin'] },
+    ]
+  },
+  {
+    title: 'Gestão',
+    items: [
+      { label: 'Metas', to: '/gestor/metas', icon: FlagIcon, roles: ['gestor', 'admin'] },
+      { label: 'Equipe', to: '/gestor/equipe', icon: UsersIcon, roles: ['gestor', 'admin'] },
+      { label: 'Configurações', to: '/configuracoes', icon: Cog6ToothIcon, roles: ['gestor', 'admin'] },
+    ]
+  }
 ]
 
-const managementNav = [
-  { label: 'Equipe', to: '/equipe', icon: UserGroupIcon },
-  { label: 'Configurações', to: '/configuracoes', icon: Cog6ToothIcon },
-]
+const filteredSections = computed(() => {
+  return sections
+    .map(section => ({
+      ...section,
+      items: section.items.filter(item => item.roles.includes(userRole.value))
+    }))
+    .filter(section => section.items.length > 0)
+})
 
 function isActive(to: string): boolean {
+  if (to === '/gestor' && route.path === '/gestor') return true
+  if (to !== '/gestor' && route.path.startsWith(to)) return true
   return route.path === to
 }
 
