@@ -27,8 +27,8 @@ CREATE INDEX IF NOT EXISTS idx_vendas_cache_data
   ON vendas_cache(data_venda DESC);
 CREATE INDEX IF NOT EXISTS idx_vendas_cache_vendedor
   ON vendas_cache(vendedor_id);
-CREATE INDEX IF NOT EXISTS idx_vendas_cache_mes
-  ON vendas_cache(DATE_TRUNC('month', data_venda));
+CREATE INDEX IF NOT EXISTS idx_vendas_cache_status
+  ON vendas_cache(status);
 
 -- Tabela de vendedores (cadastro local)
 CREATE TABLE IF NOT EXISTS vendedores (
