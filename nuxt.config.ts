@@ -24,4 +24,9 @@ export default defineNuxtConfig({
       exclude: ['/login', '/confirm'],
     },
   },
+
+  routeRules: {
+    '/gestor/**': { appMiddleware: ['role'] },
+    '/vendedor/**': { appMiddleware: ['role'] },
+  },
 })
